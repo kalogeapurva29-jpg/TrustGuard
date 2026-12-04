@@ -1,0 +1,456 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrustGuard: Check if a message is a scam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--soft:#f5f7fa;--ink:#0d2033;--ink2:#1f3a55;--line:#e1e6ec;--mut:#5b6c7e;--teal:#0f766e;--tealbg:#e3f4f1;--cta:#c2410c;--ctah:#a3360a;
+--red:#c62828;--redbg:#fdeceb;--grn:#17825c;--grnbg:#e5f5ed;--amb:#b26a00;--ambbg:#fff3dc;--sh:#0d203324;--navy:#0a1a2a}
+[data-theme=dark]{--bg:#0a1520;--card:#122130;--soft:#0e1b27;--ink:#e8f0f7;--ink2:#b9cde0;--line:#22364a;--mut:#8fa5b8;--teal:#2dd4bf;--tealbg:#0f2f2c;--cta:#e2702f;--ctah:#f08445;
+--red:#ff7b7b;--redbg:#3a1a1d;--grn:#3ddc97;--grnbg:#0f2e22;--amb:#f0b43c;--ambbg:#33270c;--sh:#0009;--navy:#06111b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Plus Jakarta Sans","Mukta","Nirmala UI","Mangal",system-ui,sans-serif;transition:background .25s;-webkit-font-smoothing:antialiased}
+:lang(hi),:lang(mr){font-family:"Mukta","Plus Jakarta Sans","Nirmala UI","Mangal",sans-serif}
+h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.sp{flex:1}
+small,.mut{color:var(--mut);font-size:13px}
+button{border:0;font:inherit;cursor:pointer}a{color:inherit}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── nav ── */
+.nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--navy) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid #ffffff14;color:#fff}
+.nw{max-width:1200px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none;letter-spacing:-.3px}
+.logo small{display:block;font-size:11px;font-weight:600;color:#8fb3c9;letter-spacing:.2px;line-height:1;margin-top:2px}
+.logo .lt{line-height:1.1}
+.links{display:flex;gap:26px;margin-left:36px}.links a{text-decoration:none;color:#c3d5e5;font-size:15px;font-weight:500;padding:6px 0;border-bottom:2px solid transparent}
+.links a:hover{color:#fff;border-color:var(--cta)}
+@media(max-width:960px){.links{display:none}.nav .btn{display:none}}
+.seg{margin-left:auto;display:flex;background:#ffffff14;border-radius:12px;padding:3px}
+.seg button{background:transparent;color:#c3d5e5;border:0;padding:6px 12px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button.on{background:#fff;color:#0d2033;font-weight:700}
+@media(max-width:520px){.logo small{display:none}.seg button{padding:6px 8px;font-size:13px}}
+
+/* ── buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border-radius:12px;background:var(--cta);color:#fff;font-weight:700;text-decoration:none;font-size:15px;transition:background .15s,transform .15s}
+.btn:hover{background:var(--ctah)}
+.go{display:inline-flex;align-items:center;gap:8px;background:var(--cta);color:#fff;font-weight:700;padding:0 28px;border-radius:14px;font-size:16px;box-shadow:0 8px 20px -6px color-mix(in srgb,var(--cta) 70%,transparent);transition:background .15s,transform .15s}
+.go:hover{background:var(--ctah);transform:translateY(-1px)}.go:disabled{opacity:.7;cursor:wait;transform:none}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--ink2);border:1px solid var(--line);padding:6px 14px;font-size:13px;font-weight:600;border-radius:10px}
+.chip:hover{border-color:var(--teal)}
+.link{background:none;color:var(--mut);font-size:14px;padding:6px 8px;font-weight:600}.link:hover{color:var(--ink)}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid #fff7;border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+
+/* ── hero ── */
+.hero{position:relative;overflow:hidden;color:#fff;background:var(--navy)}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 70% at 70% 40%,#000 20%,transparent 75%)}
+.hero:after{content:"";position:absolute;left:52%;top:-200px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,#2dd4bf26,transparent 62%);pointer-events:none}
+.hw{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:56px 24px 72px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center}
+@media(max-width:960px){.hw{grid-template-columns:1fr;padding:36px 20px 48px;gap:32px}}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #2dd4bf55;border-radius:99px;padding:5px 14px 5px 10px;font-size:13.5px;font-weight:600;color:#9ff0e2;background:#2dd4bf14}
+.pill:before{content:"";width:8px;height:8px;border-radius:50%;background:#2dd4bf;box-shadow:0 0 0 4px #2dd4bf33}
+.hero h1{margin:18px 0 0;font-size:clamp(38px,5.6vw,66px);line-height:1.04;font-weight:800;letter-spacing:-1.5px}
+:lang(hi) .hero h1,:lang(mr) .hero h1{letter-spacing:0;line-height:1.18}
+.hero h1 .sq{position:relative;color:#ff8a7a;text-decoration:underline wavy #ff5a4a;text-decoration-thickness:3px;text-underline-offset:10px;text-decoration-skip-ink:none}
+.hero p.lead{margin:18px 0 0;color:#b4c8da;font-size:18.5px;max-width:540px}
+
+/* demo: what the tool does, in one glance */
+.demo{margin-top:30px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;max-width:560px}
+.sms{position:relative;background:#16293b;border:1px solid #ffffff1a;border-radius:18px 18px 18px 4px;padding:12px 16px 14px;font-size:14.5px;line-height:1.6;color:#dbe7f2}
+.sms .snd{display:flex;align-items:center;gap:8px;font-size:12px;color:#8ea6bb;margin-bottom:4px;font-weight:600}
+.sms .snd i{width:20px;height:20px;border-radius:50%;background:#2a3f54;display:grid;place-items:center;font-style:normal;font-size:11px;color:#c3d5e5}
+.sms u{text-decoration:underline wavy;text-underline-offset:4px;text-decoration-thickness:1.5px;text-decoration-skip-ink:none;font-weight:600;color:#fff}
+.sms u.r{text-decoration-color:#ff6b5b}.sms u.b{text-decoration-color:#6aa8ff}.sms u.p{text-decoration-color:#b48cff}
+.stamp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:118px;height:118px;border-radius:50%;border:2.5px solid #ff6b5b;color:#ff8a7a;transform:rotate(-8deg);text-align:center;background:#ff5a4a12;box-shadow:inset 0 0 0 5px #0a1a2a,inset 0 0 0 6.5px #ff6b5b88}
+.stamp b{font-size:30px;line-height:1;font-weight:800}.stamp span{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;line-height:1.15;padding:0 12px}
+.arrow{display:none}
+@media(max-width:520px){.demo{grid-template-columns:1fr}.stamp{width:auto;height:auto;border-radius:12px;flex-direction:row;gap:10px;padding:8px 14px;justify-self:start;transform:rotate(-2deg)}.stamp b{font-size:20px}}
+.kinds{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px;align-items:center}
+.kinds:before{content:attr(data-lbl);font-size:13px;color:#8ea6bb;font-weight:600;margin-right:4px}
+.kinds span{background:#ffffff0d;border:1px solid #ffffff22;border-radius:8px;padding:4px 11px;font-size:13.5px;color:#d7e4f0;font-weight:500}
+
+/* checker card */
+.gcard{position:relative;background:#fff;color:#0d2033;border-radius:24px;padding:26px;box-shadow:0 30px 80px -20px #000a,0 0 0 1px #ffffff20;--ink:#0d2033;--mut:#5b6c7e;--line:#e1e6ec;--soft:#f5f7fa}
+[data-theme=dark] .gcard{background:#122130;color:#e8f0f7;--ink:#e8f0f7;--mut:#8fa5b8;--line:#22364a;--soft:#0e1b27}
+.gh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.gh .shield{width:44px;height:44px;border-radius:12px;background:var(--tealbg);color:var(--teal);display:grid;place-items:center;flex:none}
+.gh .shield svg{width:24px;height:24px}
+.gcard h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.3px;line-height:1.2}
+.pts{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pts li{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--teal);background:var(--tealbg);border-radius:8px;padding:4px 10px}
+.gcard label{display:block;font-weight:700;font-size:14px;color:var(--mut)}
+textarea{width:100%;height:150px;margin-top:8px;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--soft);color:inherit;font:inherit;font-size:16px;line-height:1.55;resize:vertical;transition:border-color .15s,box-shadow .15s}
+textarea::placeholder{color:#8a9aab}
+textarea:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 4px #0f766e26;background:var(--card)}
+.gcard .tip{display:block;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+kbd{font:500 11.5px "JetBrains Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--soft)}
+
+/* sections */
+.sec{padding:80px 24px}.sec.alt{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wrap{max-width:1200px;margin:0 auto}
+.eyebrow{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:var(--teal);margin:0 0 10px}
+.st{margin:0;font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.8px;line-height:1.15}
+:lang(hi) .st,:lang(mr) .st{letter-spacing:0}
+.ss{margin:10px 0 32px;color:var(--mut);font-size:17px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+#result{padding-top:56px;scroll-margin-top:70px}
+.rgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:24px;align-items:start}
+@media(max-width:960px){.rgrid{grid-template-columns:1fr}}
+.hist{position:sticky;top:84px}
+.hist b{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.h{display:flex;gap:10px;align-items:center;padding:11px 8px;border-top:1px solid var(--line);cursor:pointer;border-radius:10px}
+.h:hover{background:var(--soft)}.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.h .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.h b{font-size:14px;margin:0;font-variant-numeric:tabular-nums}
+
+/* example cards: look like real messages */
+.ecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.ex{display:flex;flex-direction:column;text-align:left;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:20px;color:var(--ink);transition:transform .18s,box-shadow .18s,border-color .18s}
+.ex:hover{transform:translateY(-3px);box-shadow:0 18px 40px -12px var(--sh);border-color:color-mix(in srgb,var(--teal) 40%,var(--line))}
+.ex .eh{display:flex;align-items:center;gap:10px}
+.ex .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ex .av svg{width:18px;height:18px}
+.ex.s .av{background:var(--redbg);color:var(--red)}.ex.f .av{background:var(--grnbg);color:var(--grn)}
+.ex .eh b{font-size:16px;flex:1;line-height:1.2}
+.ex .bub{margin-top:14px;background:var(--soft);border-radius:4px 16px 16px 16px;padding:11px 13px;flex:1}
+.pv{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:var(--ink2);line-height:1.5}
+.ex .try{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13.5px;font-weight:700;color:var(--teal)}
+.ex:hover .try svg{transform:translateX(3px)}.ex .try svg{transition:transform .15s;width:16px;height:16px}
+.tg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.tg.s{background:var(--redbg);color:var(--red)}.tg.f{background:var(--grnbg);color:var(--grn)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:36px;counter-reset:s}
+@media(max-width:800px){.steps{grid-template-columns:1fr;gap:28px}}
+.step{position:relative;padding-right:32px}
+.step .n{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--navy);color:#2dd4bf;position:relative;z-index:1}
+[data-theme=dark] .step .n{background:var(--tealbg)}
+.step .n svg{width:24px;height:24px}
+.step:not(:last-child):after{content:"";position:absolute;left:64px;right:12px;top:26px;border-top:2px dashed var(--line)}
+@media(max-width:800px){.step:not(:last-child):after{display:none}}
+.step .k{display:block;margin-top:18px;font:500 12.5px "JetBrains Mono",monospace;color:var(--mut)}
+.step h3{margin:4px 0 6px;font-size:21px;font-weight:800}.step p{margin:0;color:var(--mut);max-width:300px}
+
+/* footer */
+.foot{background:var(--navy);color:#9fb4c7;padding:0 24px}
+.fw{max-width:1200px;margin:0 auto;padding:36px 0;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.help{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:12px 18px 12px 12px}
+.help .hi{width:44px;height:44px;border-radius:12px;background:var(--cta);display:grid;place-items:center}
+.help small{display:block;color:#9fb4c7;font-size:12.5px}.help b{font-size:22px;letter-spacing:.5px}
+.fw .fl{font-size:14px}.fw .fl b{color:#fff}
+
+.float{position:fixed;right:18px;bottom:18px;z-index:25;box-shadow:0 12px 30px -6px #000a;transition:opacity .2s,transform .2s;border-radius:99px}
+.float.hide{opacity:0;pointer-events:none;transform:translateY(10px)}
+
+/* result */
+.res{padding:0;overflow:hidden;box-shadow:0 24px 60px -20px var(--sh)}
+#empty{padding:64px 28px;text-align:center}
+#empty h2{margin:16px 0 4px;font-size:21px}#empty p{margin:0;color:var(--mut)}
+#load{display:none;padding:28px}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line),var(--soft),var(--line));background-size:200%;animation:sh 1.2s infinite;margin-bottom:14px}
+@keyframes sh{to{background-position:-200%}}
+#out{display:none}
+.band{padding:26px;background:var(--vbg);border-bottom:1px solid var(--line)}
+.vt{display:flex;align-items:center;gap:16px}
+.ico{width:56px;height:56px;border-radius:16px;background:var(--vc);color:var(--card);display:grid;place-items:center;font-size:28px;font-weight:800;flex:none}
+#badge{font-size:30px;font-weight:800;color:var(--vc);line-height:1.1;letter-spacing:-.5px;outline:none}
+.sc{margin-left:auto;text-align:right;color:var(--vc);font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}.sc small{font-size:15px;font-weight:600;color:var(--vc);letter-spacing:0}
+.meter{position:relative;margin:24px 0 8px;height:10px;border-radius:5px;display:flex}
+.meter i{display:block;height:100%}
+.meter i:nth-child(1){width:30%;background:var(--grn);border-radius:5px 0 0 5px}
+.meter i:nth-child(2){width:20%;background:#e0a100}
+.meter i:nth-child(3){width:50%;background:var(--red);border-radius:0 5px 5px 0}
+#mk{position:absolute;top:-6px;left:0;width:6px;height:22px;background:var(--ink);border-radius:3px;border:2px solid var(--card);margin-left:-3px;transition:left .9s cubic-bezier(.2,.8,.2,1);box-shadow:0 2px 6px #0004}
+.scale{display:flex;color:var(--mut);font-weight:600}.scale span:nth-child(1){width:30%}.scale span:nth-child(2){width:20%}
+.body{padding:24px 26px 28px}
+#expl{margin:0;font-size:17.5px;line-height:1.7}
+.body h3{margin:28px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);font-weight:700}
+.tag{display:inline-block;background:var(--redbg);color:var(--red);border-radius:8px;padding:5px 12px;margin:0 6px 6px 0;font-size:14px;font-weight:600}
+.v-legitimate .tag{background:var(--soft);color:var(--mut);font-weight:400}
+.from{color:var(--mut);margin:0 0 6px 6px}
+.hl{background:var(--soft);border:1px solid var(--line);border-radius:20px 20px 20px 5px;padding:14px 16px;white-space:pre-wrap;word-break:break-word;line-height:1.8;max-width:94%}
+mark{background:none;color:inherit;font-weight:600;text-decoration:underline wavy;text-underline-offset:5px;text-decoration-thickness:1.5px;text-decoration-skip-ink:none}
+mark.c0{text-decoration-color:#2b6fd6}mark.c1{text-decoration-color:#c62828}mark.c2{text-decoration-color:#8a3ffc}mark.c3{text-decoration-color:#d98a00}
+#lg{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0 6px;color:var(--mut)}
+#lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.warn{background:var(--ambbg);color:var(--amb);border-radius:12px;padding:10px 14px;margin-top:16px;font-size:14px;font-weight:600}
+ul.adv{list-style:none;margin:0;padding:0}
+ul.adv li{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+ul.adv li:first-child{border:0}ul.adv li:before{content:"✓";display:grid;place-items:center;width:22px;height:22px;border-radius:50%;flex:none;background:var(--tealbg);color:var(--teal);font-weight:800;font-size:12px;margin-top:1px}
+.v-fraud ul.adv li:before{content:"!";background:var(--redbg);color:var(--red)}
+.v-fraud{--vc:var(--red);--vbg:var(--redbg)}.v-legitimate{--vc:var(--grn);--vbg:var(--grnbg)}.v-uncertain{--vc:var(--amb);--vbg:var(--ambbg)}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:#0d2033;padding:8px 14px;border-radius:8px;z-index:99;font-weight:600}.skip:focus{left:8px}
+#fs,#theme{background:#ffffff14;color:#fff;border:0;border-radius:11px;min-width:42px;height:42px;font-weight:700;cursor:pointer}
+#fs[aria-pressed=true]{background:#fff;color:#0d2033}#theme{width:42px;font-size:17px}
+.seg button{min-height:36px}.go,.chip,.link{min-height:44px}
+html.big main{zoom:1.15}
+.err{margin-top:10px;background:var(--redbg);color:var(--red);border-radius:12px;padding:10px 14px;font-size:14.5px;font-weight:600}
+.err button{background:none;color:inherit;text-decoration:underline;font-weight:700;margin-left:8px;padding:4px}
+.bl{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--ink)}
+.off{margin-top:14px;background:var(--soft);border:1px dashed var(--line);color:var(--mut);border-radius:12px;padding:9px 14px;font-size:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts a,.acts button{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1.5px solid var(--red);color:var(--red);background:var(--card);cursor:pointer}
+.acts a.p{background:var(--red);color:var(--card)}
+mark{animation:ul .5s both;animation-delay:var(--d,0s)}@keyframes ul{from{text-decoration-color:transparent}}
+.scale,.from,#lg{font-size:13px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style></head><body>
+<a class="skip" href="#main" data-t="skip"></a>
+<header class="nav"><div class="nw">
+<a class="logo" href="#top"><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" fill="#2dd4bf"/><path d="M8 12l3 3 5-6" stroke="#0a1a2a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lt">TrustGuard<small data-t="tagline"></small></span></a>
+<nav class="links" aria-label="Sections"><a href="#check" data-t="n1"></a><a href="#examples" data-t="n2"></a><a href="#how" data-t="n3"></a></nav>
+<div class="seg" id="seg" role="group" aria-label="Language"><button data-l="en">English</button><button data-l="hi">हिन्दी</button><button data-l="mr">मराठी</button></div>
+<button id="fs" aria-pressed="false">A+</button>
+<button id="theme" aria-label="Theme" title="Light / Dark">☾</button>
+<a class="btn" href="#check" data-t="cta"></a></div></header>
+
+<main id="main">
+<section class="hero" id="top"><div class="hw">
+<div class="hcol">
+  <span class="pill" data-t="welcome"></span>
+  <h1><span data-t="h1a"></span><span class="sq" data-t="h1b"></span><span data-t="h1c"></span></h1>
+  <p class="lead" data-t="sub"></p>
+
+  <div class="demo" aria-hidden="true">
+    <div class="sms"><div class="snd"><i>?</i><span data-t="from"></span></div>
+      Dear customer, your SBI account will be <u class="r">blocked today</u>. Update <u class="p">KYC</u> now: <u class="b">sbi-kyc-update.xyz</u></div>
+    <div class="stamp"><b>94</b><span id="stampv"></span></div>
+  </div>
+
+  <div class="kinds" id="kinds"></div>
+</div>
+
+<div class="gcard" id="check" style="scroll-margin-top:90px">
+  <div class="gh"><span class="shield"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span><h2 data-t="cta"></h2></div>
+  <ul class="pts"><li data-t="t1"></li><li data-t="t2"></li><li data-t="t3"></li></ul>
+  <label for="msg" data-t="lbl"></label>
+  <textarea id="msg" data-ph="ph" maxlength="2000" aria-describedby="cnt err"></textarea>
+  <div class="err" id="err" role="alert" style="display:none"></div>
+  <div class="row" style="margin-top:14px"><small id="cnt"></small><span class="sp"></span>
+  <button class="link" id="clr" data-t="clear"></button><button class="go" id="go" style="min-height:50px"></button></div>
+  <small class="mut tip" id="tip"></small>
+</div>
+</div></section>
+
+<section class="sec" id="result" style="display:none"><div class="wrap rgrid">
+<section class="panel res" aria-live="polite">
+<div id="empty"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#9fb0c2" stroke-width="1.3"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z"/><path d="M9 11h6M9 14h4" stroke-linecap="round"/></svg>
+<h2 data-t="empty"></h2><p data-t="emptysub"></p></div>
+<div id="load"><div class="sk" style="width:55%;height:28px"></div><div class="sk"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:70%"></div></div>
+<div id="out">
+<div class="band"><div class="vt"><div class="ico" id="ico"></div><span id="badge" tabindex="-1"></span>
+<div class="sc"><span id="score">0</span><small>/100</small></div></div>
+<p id="bl" class="bl"></p><div class="meter"><i></i><i></i><i></i><span id="mk"></span></div>
+<div class="scale"><span id="z1"></span><span id="z2"></span><span id="z3"></span></div></div>
+<div class="body"><p id="expl"></p>
+<div class="off" id="off" style="display:none"></div><div class="warn" id="linkw" style="display:none"></div>
+<h3 data-t="flags"></h3><div id="tags"></div>
+<h3 data-t="yourmsg"></h3><p class="from" data-t="from"></p><div class="hl" id="hl"></div><div id="lg"></div>
+<h3 data-t="todo"></h3><ul class="adv" id="adv"></ul><div class="acts" id="acts"></div>
+<div class="row" style="margin-top:20px"><small id="eng"></small><span class="sp"></span><button class="chip" id="copy"></button></div></div>
+</div></section>
+<div class="panel hist" id="hcard" style="display:none"><b><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="recent"></span></b><div id="hist"></div></div>
+</div></section>
+
+<section class="sec" id="examples"><div class="wrap">
+<p class="eyebrow" data-t="n2"></p><h2 class="st" data-t="tryex"></h2><p class="ss" data-t="exsub"></p>
+<div class="ecards" id="exs"></div></div></section>
+
+<section class="sec alt" id="how"><div class="wrap">
+<p class="eyebrow" data-t="n3"></p><h2 class="st" data-t="hwt"></h2>
+<div class="steps">
+<div class="step"><span class="n"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2"/></svg></span><span class="k">01</span><h3 data-t="s1t"></h3><p data-t="s1d"></p></div>
+<div class="step"><span class="n"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><span class="k">02</span><h3 data-t="s2t"></h3><p data-t="s2d"></p></div>
+<div class="step"><span class="n"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="k">03</span><h3 data-t="s3t"></h3><p data-t="s3d"></p></div>
+</div></div></section>
+</main>
+
+<footer class="foot"><div class="fw">
+<a class="help" href="tel:1930"><span class="hi"><svg class="i" viewBox="0 0 24 24" style="color:#fff"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg></span><span><small data-t="helpl"></small><b>1930</b></span></a>
+<span class="sp"></span>
+<span class="fl"><b>TrustGuard</b> · Mistral 7B · cybercrime.gov.in</span>
+</div></footer>
+<a class="btn float" id="float" href="#check" data-t="cta"></a>
+
+<script>
+const $=id=>document.getElementById(id);
+/* Set to false in production: when the /analyze-message backend is unreachable, a small rules-only demo result is shown instead of an error. */
+const DEMO_FALLBACK=true;
+const T={
+en:{h1:"Is this message a scam?",h1a:"Is this message a ",h1b:"scam",h1c:"?",tagline:"Scam message checker",helpl:"Cybercrime helpline (India)",kindslbl:"Catches:",welcome:"Free scam checker for SMS, WhatsApp & email",n1:"Check",n2:"Examples",n3:"How it works",cta:"Check a message",how:"How it works",kinds:["Fake KYC","Lottery","OTP theft","Fake courier","Job offer"],exsub:"Click any card and the message fills in for you.",hwt:"Three simple steps",s1t:"Paste",s1d:"Copy a suspicious SMS, WhatsApp or email and drop it in.",s2t:"Check",s2d:"Rules and an open-source AI model inspect it together.",s3t:"Act",s3d:"You get the verdict, the reason and what to do next, all in one place.",t3:"Explains why, not just a label",skip:"Skip to main content",big:"Larger text",bl:{fraud:"Don't click or reply. Report it.",legitimate:"No major warning signs, but stay alert.",uncertain:"Not sure. Check through an official channel first."},off:"The AI model is offline, so this result uses rules only.",need:"Paste a message first.",fail:"Couldn't check this message. Make sure the app is running, then try again.",retry:"Try again",call:"Call 1930",report:"Report online",share:"Warn family",sharetxt:"⚠️ Scam alert: I checked this message with TrustGuard and it looks like a scam. Don't click links or share OTPs. To report, call 1930.",from:"Unknown sender",cats:["Suspicious link","Pressure","Asks for secrets","Money or prize bait"],sub:"Paste any SMS, WhatsApp or email. Get a clear verdict, the red flags, and what to do next.",t1:"Private: runs on your device",t2:"Open-source AI (Mistral 7B)",lbl:"Paste the message you received",
+ ph:"Paste a suspicious SMS, WhatsApp or email here…",tryex:"Try an example",analyze:"Analyze",analyzing:"Analyzing…",clear:"Clear",chars:"characters",tip:"Tip: press Ctrl + Enter to analyze",
+ empty:"Your result will appear here",emptysub:"Paste a message or pick an example, then press Analyze.",flags:"Red flags found",
+ yourmsg:"Your message, suspicious parts underlined",todo:"What should you do?",copy:"Copy report",copied:"Copied ✓",recent:"Recent checks",
+ engine:"Engine",none:"none found",link:n=>`⚠️ Contains ${n} link(s). Never open links from unknown senders.`,err:"Error",tryit:"Try this one",
+ verdict:{fraud:"Likely scam",legitimate:"Looks safe",uncertain:"Not sure"},zone:["Safe","Unsure","Scam"],rep:{title:"TrustGuard Report",v:"Verdict",f:"Red flags",w:"Why",m:"Message"},
+ ex:["Fake KYC","Lottery","Real OTP","Delivery"],
+ adv:{fraud:["Do NOT click any link or call any number in the message.","Never share your OTP, PIN, CVV or password with anyone.","Block the sender and report it: call 1930 (India cybercrime helpline) or visit cybercrime.gov.in.","If you already sent money or shared details, call your bank immediately."],
+  uncertain:["Don't act on it yet.","Verify through the official app, website, or the number printed on your card.","Ask a trusted person before replying."],
+  legitimate:["This looks safe, but stay careful.","Still never share OTPs, even if someone asks politely.","Check that any link goes to the official website."]}},
+hi:{h1:"क्या यह संदेश स्कैम है?",h1a:"क्या यह संदेश ",h1b:"स्कैम",h1c:" है?",tagline:"स्कैम संदेश जाँचक",helpl:"साइबर क्राइम हेल्पलाइन",kindslbl:"पहचानता है:",welcome:"SMS, WhatsApp और ईमेल के लिए मुफ़्त स्कैम जाँच",n1:"जाँचें",n2:"उदाहरण",n3:"कैसे काम करता है",cta:"संदेश जाँचें",how:"यह कैसे काम करता है",kinds:["नकली KYC","लॉटरी","OTP चोरी","नकली कूरियर","नौकरी का झाँसा"],exsub:"किसी भी कार्ड पर क्लिक करें, संदेश अपने आप भर जाएगा।",hwt:"तीन आसान कदम",s1t:"पेस्ट करें",s1d:"संदिग्ध SMS, WhatsApp या ईमेल कॉपी करके यहाँ डालें।",s2t:"जाँचें",s2d:"नियम और ओपन-सोर्स AI मिलकर संदेश को परखते हैं।",s3t:"कदम उठाएँ",s3d:"नतीजा, कारण और आगे क्या करना है, तीनों साफ़ दिखते हैं।",t3:"कारण समझाता है, सिर्फ़ लेबल नहीं",skip:"मुख्य सामग्री पर जाएँ",big:"बड़े अक्षर",bl:{fraud:"लिंक न खोलें, जवाब न दें। रिपोर्ट करें।",legitimate:"कोई बड़ा खतरा नहीं दिखा, फिर भी सतर्क रहें।",uncertain:"पक्का नहीं। पहले आधिकारिक तरीके से जाँचें।"},off:"AI मॉडल बंद है, इसलिए नतीजा सिर्फ़ नियमों पर आधारित है।",need:"पहले कोई संदेश पेस्ट करें।",fail:"जाँच नहीं हो सकी। देखें कि ऐप चल रहा है, फिर दोबारा कोशिश करें।",retry:"फिर कोशिश करें",call:"1930 पर कॉल करें",report:"ऑनलाइन रिपोर्ट करें",share:"परिवार को सावधान करें",sharetxt:"⚠️ स्कैम चेतावनी: मैंने TrustGuard से यह संदेश जाँचा, यह स्कैम लगता है। लिंक न खोलें, OTP न बताएँ। रिपोर्ट के लिए 1930 पर कॉल करें।",from:"अज्ञात भेजने वाला",cats:["संदिग्ध लिंक","दबाव","गोपनीय जानकारी माँगना","पैसे या इनाम का लालच"],sub:"कोई भी SMS, WhatsApp या ईमेल पेस्ट करें। साफ़ नतीजा, खतरे के संकेत और आगे क्या करें, सब पाएँ।",t1:"निजी: आपके डिवाइस पर चलता है",t2:"ओपन-सोर्स AI (Mistral 7B)",lbl:"आपको मिला संदेश यहाँ पेस्ट करें",
+ ph:"यहाँ संदिग्ध SMS, WhatsApp या ईमेल पेस्ट करें…",tryex:"उदाहरण आज़माएँ",analyze:"जाँचें",analyzing:"जाँच हो रही है…",clear:"साफ़ करें",chars:"अक्षर",tip:"सुझाव: जाँचने के लिए Ctrl + Enter दबाएँ",
+ empty:"आपका नतीजा यहाँ दिखेगा",emptysub:"संदेश पेस्ट करें या उदाहरण चुनें, फिर जाँचें दबाएँ।",flags:"मिले खतरे के संकेत",
+ yourmsg:"आपका संदेश, संदिग्ध हिस्से रेखांकित",todo:"आपको क्या करना चाहिए?",copy:"रिपोर्ट कॉपी करें",copied:"कॉपी हो गया ✓",recent:"हाल की जाँचें",
+ engine:"इंजन",none:"कोई नहीं मिला",link:n=>`⚠️ इसमें ${n} लिंक है। अनजान भेजने वाले के लिंक कभी न खोलें।`,err:"त्रुटि",tryit:"इसे आज़माएँ",
+ verdict:{fraud:"संभावित स्कैम",legitimate:"सुरक्षित लगता है",uncertain:"पक्का नहीं"},zone:["सुरक्षित","अनिश्चित","स्कैम"],rep:{title:"TrustGuard रिपोर्ट",v:"नतीजा",f:"खतरे के संकेत",w:"कारण",m:"संदेश"},
+ ex:["नकली KYC","लॉटरी","असली OTP","डिलीवरी"],
+ adv:{fraud:["संदेश में दिए किसी भी लिंक पर क्लिक न करें और न ही किसी नंबर पर कॉल करें।","अपना OTP, PIN, CVV या पासवर्ड किसी को न बताएँ।","भेजने वाले को ब्लॉक करें और रिपोर्ट करें: 1930 (साइबर क्राइम हेल्पलाइन) पर कॉल करें या cybercrime.gov.in पर जाएँ।","अगर आपने पैसे भेज दिए हैं या जानकारी साझा कर दी है, तो तुरंत अपने बैंक को कॉल करें।"],
+  uncertain:["अभी इस पर कोई कदम न उठाएँ।","आधिकारिक ऐप, वेबसाइट या कार्ड पर छपे नंबर से सच्चाई जाँचें।","जवाब देने से पहले किसी भरोसेमंद व्यक्ति से पूछें।"],
+  legitimate:["यह सुरक्षित लगता है, फिर भी सावधान रहें।","कोई विनम्रता से भी माँगे, तब भी OTP न बताएँ।","देखें कि लिंक आधिकारिक वेबसाइट का ही है।"]}},
+mr:{h1:"हा संदेश स्कॅम आहे का?",h1a:"हा संदेश ",h1b:"स्कॅम",h1c:" आहे का?",tagline:"स्कॅम संदेश तपासणी",helpl:"सायबर क्राइम हेल्पलाइन",kindslbl:"ओळखते:",welcome:"SMS, WhatsApp आणि ईमेलसाठी मोफत स्कॅम तपासणी",n1:"तपासा",n2:"उदाहरणे",n3:"हे कसे काम करते",cta:"संदेश तपासा",how:"हे कसे काम करते",kinds:["बनावट KYC","लॉटरी","OTP चोरी","बनावट कुरिअर","नोकरीचे आमिष"],exsub:"कोणत्याही कार्डवर क्लिक करा, संदेश आपोआप भरला जाईल.",hwt:"तीन सोपी पावले",s1t:"पेस्ट करा",s1d:"संशयास्पद SMS, WhatsApp किंवा ईमेल कॉपी करून येथे टाका.",s2t:"तपासा",s2d:"नियम आणि ओपन-सोर्स AI मिळून संदेश तपासतात.",s3t:"कृती करा",s3d:"निकाल, कारण आणि पुढे काय करायचे, तिन्ही स्पष्ट दिसतात.",t3:"फक्त लेबल नाही, कारणही सांगते",skip:"मुख्य मजकुराकडे जा",big:"मोठी अक्षरे",bl:{fraud:"लिंक उघडू नका, उत्तर देऊ नका. तक्रार करा.",legitimate:"मोठा धोका दिसला नाही, तरीही सावध रहा.",uncertain:"खात्री नाही. आधी अधिकृत मार्गाने तपासा."},off:"AI मॉडेल बंद आहे, म्हणून निकाल फक्त नियमांवर आधारित आहे.",need:"आधी एखादा संदेश पेस्ट करा.",fail:"तपासणी झाली नाही. ॲप चालू आहे का ते पहा आणि पुन्हा प्रयत्न करा.",retry:"पुन्हा प्रयत्न करा",call:"1930 वर कॉल करा",report:"ऑनलाइन तक्रार करा",share:"कुटुंबाला सावध करा",sharetxt:"⚠️ स्कॅम इशारा: मी TrustGuard ने हा संदेश तपासला, तो स्कॅम वाटतो. लिंक उघडू नका, OTP सांगू नका. तक्रारीसाठी 1930 वर कॉल करा.",from:"अनोळखी पाठवणारा",cats:["संशयास्पद लिंक","दबाव","गोपनीय माहिती मागणे","पैसे किंवा बक्षिसाचे आमिष"],sub:"कोणताही SMS, WhatsApp किंवा ईमेल पेस्ट करा. स्पष्ट निकाल, धोक्याचे संकेत आणि पुढे काय करावे ते मिळवा.",t1:"खाजगी: तुमच्या डिव्हाइसवर चालते",t2:"ओपन-सोर्स AI (Mistral 7B)",lbl:"तुम्हाला आलेला संदेश येथे पेस्ट करा",
+ ph:"येथे संशयास्पद SMS, WhatsApp किंवा ईमेल पेस्ट करा…",tryex:"उदाहरण वापरून पहा",analyze:"तपासा",analyzing:"तपासत आहे…",clear:"पुसून टाका",chars:"अक्षरे",tip:"टीप: तपासण्यासाठी Ctrl + Enter दाबा",
+ empty:"तुमचा निकाल येथे दिसेल",emptysub:"संदेश पेस्ट करा किंवा उदाहरण निवडा, मग तपासा दाबा.",flags:"आढळलेले धोक्याचे संकेत",
+ yourmsg:"तुमचा संदेश, संशयास्पद भाग अधोरेखित",todo:"तुम्ही काय करावे?",copy:"रिपोर्ट कॉपी करा",copied:"कॉपी झाले ✓",recent:"अलीकडील तपासण्या",
+ engine:"इंजिन",none:"काहीही आढळले नाही",link:n=>`⚠️ यात ${n} लिंक आहे. अनोळखी व्यक्तीच्या लिंक कधीही उघडू नका.`,err:"त्रुटी",tryit:"हे वापरून पहा",
+ verdict:{fraud:"स्कॅम असण्याची शक्यता",legitimate:"सुरक्षित वाटते",uncertain:"खात्री नाही"},zone:["सुरक्षित","अनिश्चित","स्कॅम"],rep:{title:"TrustGuard रिपोर्ट",v:"निकाल",f:"धोक्याचे संकेत",w:"कारण",m:"संदेश"},
+ ex:["बनावट KYC","लॉटरी","खरा OTP","डिलिव्हरी"],
+ adv:{fraud:["संदेशातील कोणत्याही लिंकवर क्लिक करू नका आणि कोणत्याही नंबरवर कॉल करू नका.","तुमचा OTP, PIN, CVV किंवा पासवर्ड कोणालाही सांगू नका.","पाठवणाऱ्याला ब्लॉक करा आणि तक्रार करा: 1930 (सायबर क्राइम हेल्पलाइन) वर कॉल करा किंवा cybercrime.gov.in ला भेट द्या.","जर तुम्ही पैसे पाठवले असतील किंवा माहिती दिली असेल, तर लगेच तुमच्या बँकेला कॉल करा."],
+  uncertain:["सध्या यावर काहीही कृती करू नका.","अधिकृत ॲप, वेबसाइट किंवा कार्डवर छापलेल्या नंबरवरून खात्री करा.","उत्तर देण्यापूर्वी विश्वासू व्यक्तीला विचारा."],
+  legitimate:["हे सुरक्षित दिसते, तरीही सावध रहा.","कोणी नम्रपणे मागितले तरी OTP सांगू नका.","लिंक अधिकृत वेबसाइटचीच आहे का ते तपासा."]}}
+};
+const COL={fraud:"var(--red)",legitimate:"var(--grn)",uncertain:"var(--amb)"};
+const ICO={fraud:"!",legitimate:"✓",uncertain:"?"};
+const EXMSG=["Dear customer, your SBI account will be blocked today. Update KYC immediately: http://sbi-kyc-update.xyz",
+"Congratulations! You've won ₹25,00,000 in the lucky draw. Pay a ₹2,000 processing fee to claim your prize.",
+"482913 is your OTP for login. Do not share it with anyone.",
+"Your order #4821 is out for delivery and will arrive by 6 PM. Thanks for shopping with us."];
+const SVG={
+ bank:'<svg class="i" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 21h18"/></svg>',
+ gift:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 4s0 4 4 4zM12 8s1.5-5 4-4 0 4-4 4z"/></svg>',
+ key:'<svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>',
+ box:'<svg class="i" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+ arr:'<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ phone:'<svg class="i" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg>',
+ globe:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>',
+ chat:'<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 01-11.8 7L3 21l2-6A8 8 0 1121 12z"/></svg>',
+ copy:'<svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>',
+ search:'<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
+};
+const scrollToEl=(el)=>{const y=el.getBoundingClientRect().top+window.scrollY-80;window.scrollTo({top:y,behavior:"smooth"})};
+let lang="en";try{lang=localStorage.getItem("tg_lang")||"en"}catch(e){}
+if(!T[lang])lang="en";
+let last=null,busy=false;
+const cnt=()=>{const n=$("msg").value.length;$("cnt").textContent=n+"/2000 "+T[lang].chars;$("cnt").style.color=n>1800?"var(--red)":""};
+const setGo=()=>$("go").innerHTML=SVG.search+'<span></span>',setGoTxt=()=>{setGo();$("go").querySelector("span").textContent=T[lang].analyze};
+const view=v=>{$("empty").style.display="none";$("load").style.display=v==="load"?"block":"none";$("out").style.display=v==="out"?"block":"none";$("result").style.display=v==="empty"?"none":"block"};
+
+function applyLang(){
+  const t=T[lang];document.documentElement.lang=lang;
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
+  document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t[e.dataset.ph]);
+  document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
+  $("stampv").textContent=t.verdict.fraud;
+  $("tip").innerHTML=esc(t.tip).replace("Ctrl + Enter","<kbd>Ctrl</kbd> + <kbd>Enter</kbd>");
+  const ART=[SVG.bank,SVG.gift,SVG.key,SVG.box];
+  $("exs").replaceChildren(...t.ex.map((n,i)=>{const b=document.createElement("button");const sc=i<2;b.className="ex "+(sc?"s":"f");
+    b.innerHTML='<div class="eh"><span class="av">'+ART[i]+'</span><b></b><span class="tg '+(sc?"s":"f")+'"></span></div><div class="bub"><span class="pv"></span></div><span class="try"><span></span>'+SVG.arr+'</span>';
+    b.querySelector(".tg").textContent=sc?t.zone[2]:t.zone[0];b.querySelector("b").textContent=n;b.querySelector(".pv").textContent=EXMSG[i];b.querySelector(".try span").textContent=t.tryit;
+    b.onclick=()=>{$("msg").value=EXMSG[i];cnt();$("err").style.display="none";scrollToEl($("check"));$("msg").focus({preventScroll:true})};return b}));
+  $("kinds").dataset.lbl=t.kindslbl;
+  $("kinds").replaceChildren(...t.kinds.map(k=>{const e=document.createElement("span");e.textContent=k;return e}));
+  $("copy").innerHTML=SVG.copy+esc(t.copy);$("fs").title=t.big;$("fs").setAttribute("aria-label",t.big);
+  if(!busy)setGoTxt();cnt();
+  if(last)render(last.d,last.message);
+  hist();
+}
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.l===lang)return;
+  lang=b.dataset.l;try{localStorage.setItem("tg_lang",lang)}catch(e){}
+  applyLang();
+  if(last&&$("msg").value.trim())$("go").click(); // re-check so the AI explanation switches language too
+});
+
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const COLS=["#2b6fd6","#c62828","#8a3ffc","#d98a00"];
+const HL=/(https?:\/\/\S+|bit\.ly\S*)|\b(urgent|immediately|final notice|last chance|blocked|suspended)\b|\b(kyc|otp|pin|cvv|password|verify)\b|\b(processing fee|registration fee|won|lottery|prize|winner|congratulations)\b/gi;
+const found=new Set();let nIdx=0;
+const highlight=t=>esc(t).replace(HL,(m,a,b,c)=>{const i=a?0:b?1:c?2:3;found.add(i);return `<mark class="c${i}" title="${T[lang].cats[i]}" style="--d:${(nIdx++*0.15).toFixed(2)}s">${m}</mark>`});
+function countTo(el,n){if(matchMedia("(prefers-reduced-motion:reduce)").matches){el.textContent=n;return}
+  const t0=performance.now();const f=now=>{const p=Math.min(1,(now-t0)/800);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+function render(d,message){
+  last={d,message};const t=T[lang],k=d.classification;
+  $("out").className="v-"+k;
+  $("ico").textContent=ICO[k];$("badge").textContent=t.verdict[k];
+  countTo($("score"),d.fraud_score);
+  requestAnimationFrame(()=>$("mk").style.left=d.fraud_score+"%");
+  ["z1","z2","z3"].forEach((id,i)=>$(id).textContent=t.zone[i]);
+  $("expl").textContent=d.explanation;
+  $("bl").textContent=t.bl[k];
+  $("off").style.display=d.engine.startsWith("rules")?"block":"none";$("off").textContent=t.off;
+  const ac=$("acts");ac.replaceChildren();
+  if(k==="fraud"){ // concrete next steps: call, report, warn family
+    const mk=(tag,ic,txt,fn)=>{const e=document.createElement(tag);e.innerHTML=ic+'<span></span>';e.querySelector("span").textContent=txt;fn(e);ac.appendChild(e)};
+    mk("a",SVG.phone,t.call,e=>{e.href="tel:1930";e.className="p"});
+    mk("a",SVG.globe,t.report,e=>{e.href="https://cybercrime.gov.in";e.target="_blank";e.rel="noopener"});
+    mk("button",SVG.chat,t.share,e=>{e.onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(t.sharetxt),"_blank","noopener")});}
+  $("tags").replaceChildren(...(d.risk_factors.length?d.risk_factors:[t.none]).map(f=>{const s=document.createElement("span");s.className="tag";s.textContent=f;return s}));
+  found.clear();nIdx=0;
+  $("hl").innerHTML=k==="legitimate"?esc(message):highlight(message); // only underline words when the verdict is not safe
+  $("lg").replaceChildren(...[...found].sort().map(i=>{const e=document.createElement("span");e.innerHTML='<i style="background:'+COLS[i]+'"></i>'+t.cats[i];return e}));
+  const links=message.match(/https?:\/\/\S+|bit\.ly\S*/gi);
+  $("linkw").style.display=links?"block":"none";
+  if(links)$("linkw").textContent=t.link(links.length);
+  $("adv").replaceChildren(...t.adv[k].map(x=>{const l=document.createElement("li");l.textContent=x;return l})); // fixed advice, not from the LLM
+  $("eng").textContent=t.engine+": "+d.engine;
+  view("out");
+}
+function hist(add){
+  let h=[];try{h=JSON.parse(localStorage.getItem("tg")||"[]")}catch(e){}
+  if(add){h.unshift(add);h=h.slice(0,5);try{localStorage.setItem("tg",JSON.stringify(h))}catch(e){}}
+  $("hcard").style.display=h.length?"block":"none";
+  $("hist").replaceChildren(...h.map(x=>{const r=document.createElement("div");r.className="h";
+    r.innerHTML='<span class="dot" style="background:'+COL[x.d.classification]+'"></span><span class="t"></span><b>'+x.d.fraud_score+'</b>';
+    r.querySelector(".t").textContent=x.message;
+    r.onclick=()=>{$("msg").value=x.message;cnt();$("mk").style.left="0%";render(x.d,x.message);scrollToEl($("result"))};return r}));
+}
+/* Demo-only rules engine, used only when the backend is unreachable and DEMO_FALLBACK is true */
+function demoAnalyze(m){
+  const s=m.toLowerCase();let sc=8;const rf=[];
+  if(/https?:\/\/|bit\.ly/.test(s)){sc+=35;rf.push("Suspicious link")}
+  if(/urgent|immediately|blocked|suspended|final notice|last chance/.test(s)){sc+=22;rf.push("Urgency / pressure")}
+  if(/\b(kyc|cvv|pin|password|verify)\b/.test(s)){sc+=18;rf.push("Asks for sensitive details")}
+  if(/processing fee|registration fee|lottery|prize|won|congratulations/.test(s)){sc+=40;rf.push("Prize or fee bait")}
+  if(/do not share|don't share/.test(s))sc=Math.max(4,sc-10);
+  sc=Math.min(97,sc);const c=sc>=60?"fraud":sc>=30?"uncertain":"legitimate";
+  const ex={fraud:"This message uses classic scam tactics: it creates pressure and pushes you to act through a link or payment. Real banks and companies never ask for this by SMS.",uncertain:"Some parts of this message look unusual. It may be genuine, but confirm with the sender through an official channel before acting.",legitimate:"This looks like a normal notification. It doesn't ask you to click links, pay money or share secret details."};
+  return {classification:c,fraud_score:sc,risk_factors:rf,explanation:ex[c],engine:"rules (demo)"};
+}
+$("msg").oninput=()=>{cnt();$("err").style.display="none"};
+$("clr").onclick=()=>{$("msg").value="";cnt();last=null;view("empty")};
+$("msg").onkeydown=e=>{if(e.ctrlKey&&e.key==="Enter")$("go").click()};
+$("go").onclick=async()=>{
+  const message=$("msg").value.trim(); if(busy)return;
+  if(!message){const e=$("err");e.textContent=T[lang].need;e.style.display="block";$("msg").focus();return}
+  busy=true;$("go").disabled=true;$("go").innerHTML='<span class="spin"></span><span></span>';$("go").lastChild.textContent=T[lang].analyzing;
+  view("load");scrollToEl($("result"));
+  try{
+    let d;
+    try{
+      const r=await fetch("/analyze-message",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,language:lang})});
+      d=await r.json(); if(!r.ok)throw new Error(d.error);
+    }catch(netErr){
+      if(!DEMO_FALLBACK)throw netErr;
+      await new Promise(r=>setTimeout(r,900));d=demoAnalyze(message);
+    }
+    $("mk").style.left="0%";render(d,message);hist({d,message});
+    $("badge").focus({preventScroll:true});
+  }catch(e){view(last?"out":"empty");
+    const er=$("err");er.textContent=T[lang].fail+" ";const rb=document.createElement("button");rb.textContent=T[lang].retry;rb.onclick=()=>$("go").click();er.appendChild(rb);er.style.display="block";}
+  busy=false;$("go").disabled=false;setGoTxt();
+};
+$("copy").onclick=()=>{
+  if(!last)return;const{d,message}=last,t=T[lang],R=t.rep;
+  const s=`${R.title}\n${R.v}: ${t.verdict[d.classification]} (${d.fraud_score}/100)\n${R.f}: ${d.risk_factors.join(", ")||t.none}\n${R.w}: ${d.explanation}\n${R.m}: ${message}`;
+  navigator.clipboard.writeText(s).then(()=>{$("copy").textContent=t.copied;setTimeout(()=>$("copy").innerHTML=SVG.copy+esc(t.copy),1500)});
+};
+let th="light";try{th=localStorage.getItem("tg_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){}
+const setTheme=x=>{th=x;document.documentElement.dataset.theme=x;$("theme").textContent=x==="dark"?"☀":"☾";try{localStorage.setItem("tg_theme",x)}catch(e){}};
+$("theme").onclick=()=>setTheme(th==="dark"?"light":"dark");setTheme(th);
+let big=false;try{big=localStorage.getItem("tg_big")==="1"}catch(e){}
+const setBig=x=>{big=x;document.documentElement.classList.toggle("big",x);$("fs").setAttribute("aria-pressed",x);try{localStorage.setItem("tg_big",x?"1":"0")}catch(e){}};
+$("fs").onclick=()=>setBig(!big);setBig(big);
+if("IntersectionObserver"in window)new IntersectionObserver(e=>$("float").classList.toggle("hide",e[0].isIntersecting)).observe($("check")); // hide floating button while the checker is visible
+applyLang();view("empty");
+</script></body></html>
